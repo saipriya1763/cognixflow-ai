@@ -20,3 +20,13 @@ def get_watsonx_orchestrate_status() -> AdapterStatus:
     if url and key:
         return AdapterStatus(True, 'live_config', 'Credentials present; import ibm/openapi/nexabank-api.json.')
     return AdapterStatus(False, 'local_fallback', 'No IBM Orchestrate credentials configured.')
+
+
+def get_watsonx_status() -> dict:
+    import os
+    configured = bool(os.getenv("WATSONX_API_KEY") and os.getenv("WATSONX_URL"))
+    return {
+        "provider": "ibm-watsonx",
+        "mode": "live" if configured else "local_fallback",
+        "configured": configured,
+    }
