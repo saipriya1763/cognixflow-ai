@@ -48,3 +48,8 @@ def test_knowledge_search():
     res = client.get('/api/v1/knowledge/search?q=dispute', headers=headers)
     assert res.status_code == 200
     assert len(res.json()['matches']) >= 1
+
+def test_console_route():
+    res = client.get("/console")
+    assert res.status_code == 200
+    assert "CognixFlow AI" in res.text

@@ -1,4 +1,6 @@
-﻿from fastapi import FastAPI, Depends
+﻿from pathlib import Path
+from fastapi import FastAPI, Depends
+from fastapi.responses import FileResponse
 from backend.security.auth import require_bearer_token
 from backend.models.database import engine, Base
 from backend.api.routes import router as v1_router
@@ -12,6 +14,11 @@ app = FastAPI(
 )
 
 app.include_router(v1_router)
+
+@app.get("/console", include_in_schema=False)
+def operator_console():
+    console_path = Path(__file__).resolve().parents[2] / "frontend" / "admin-dashboard" / "index.html"
+    return FileResponse(console_path)
 
 @app.get("/health")
 def health_check():
