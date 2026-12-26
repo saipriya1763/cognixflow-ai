@@ -1,4 +1,4 @@
-﻿from datetime import datetime
+﻿from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -80,7 +80,7 @@ def create_dispute(payload: DisputeCreate, db: Session = Depends(get_db)):
     txn = db.query(Transaction).filter_by(id=payload.transaction_id).first()
     if not txn:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Transaction not found")
-    dispute_id = f"DSP-{int(datetime.utcnow().timestamp())}"
+    dispute_id = f"DSP-{int(datetime.now(timezone.utc).timestamp())}"
     dispute = Dispute(id=dispute_id, transaction_id=payload.transaction_id, customer_id=payload.customer_id, reason=payload.reason, status="PENDING_APPROVAL")
     db.add(dispute)
     _audit(db, "orchestrate-agent", "CREATE_DISPUTE", "dispute", dispute_id, payload.reason)
@@ -90,7 +90,7 @@ def create_dispute(payload: DisputeCreate, db: Session = Depends(get_db)):
 
 @router.post("/cards/block-request", status_code=status.HTTP_202_ACCEPTED)
 def request_card_block(payload: CardBlockRequest, db: Session = Depends(get_db)):
-    approval_id = f"APR-{int(datetime.utcnow().timestamp())}"
+    approval_id = f"APR-{int(datetime.now(timezone.utc).timestamp())}"
     db.add(Approval(id=approval_id, action_type="BLOCK_CARD", target_id=payload.customer_id, requested_by="customer-portal", status="PENDING"))
     _audit(db, "customer-portal", "CARD_BLOCK_REQUESTED", "customer", payload.customer_id, payload.reason)
     db.commit()
@@ -98,7 +98,7 @@ def request_card_block(payload: CardBlockRequest, db: Session = Depends(get_db))
 
 @router.post("/tickets", status_code=status.HTTP_201_CREATED)
 def create_ticket(payload: TicketCreate, db: Session = Depends(get_db)):
-    ticket_id = f"TKT-{int(datetime.utcnow().timestamp())}"
+    ticket_id = f"TKT-{int(datetime.now(timezone.utc).timestamp())}"
     ticket = Ticket(id=ticket_id, customer_id=payload.customer_id, category=payload.category, priority=payload.priority, summary=payload.summary)
     db.add(ticket)
     _audit(db, "agent-assist", "CREATE_TICKET", "ticket", ticket_id, payload.summary)
@@ -115,7 +115,7 @@ def get_ticket(ticket_id: str, db: Session = Depends(get_db)):
 
 @router.post("/approvals", status_code=status.HTTP_201_CREATED)
 def create_approval(payload: ApprovalCreate, db: Session = Depends(get_db)):
-    approval_id = f"APR-{int(datetime.utcnow().timestamp())}"
+    approval_id = f"APR-{int(datetime.now(timezone.utc).timestamp())}"
     approval = Approval(id=approval_id, action_type=payload.action_type, target_id=payload.target_id, requested_by=payload.requested_by)
     db.add(approval)
     _audit(db, payload.requested_by, "SUBMIT_APPROVAL", "approval", approval_id, payload.action_type)
