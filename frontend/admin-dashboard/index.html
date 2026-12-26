@@ -1,0 +1,48 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CognixFlow AI — NexaBank Console</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0a0f1c; color: #e2e8f0; padding: 2rem; }
+    h1 { margin: 0 0 0.5rem; color: #22d3ee; }
+    .sub { color: #94a3b8; margin-bottom: 1.5rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .card { background: #11182d; border: 1px solid #1e293b; border-radius: 10px; padding: 1rem; }
+    .label { font-size: 0.75rem; color: #a78bfa; text-transform: uppercase; }
+    .val { font-size: 1.6rem; font-weight: 700; margin-top: 0.35rem; color: #f8fafc; }
+    .row { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    input, button { background: #11182d; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; padding: 0.6rem 0.8rem; }
+    button { background: linear-gradient(90deg, #06b6d4, #8b5cf6); border: none; font-weight: 600; cursor: pointer; }
+    pre { background: #060a14; border: 1px solid #1e293b; border-radius: 10px; padding: 1rem; overflow: auto; color: #67e8f9; }
+  </style>
+</head>
+<body>
+  <h1>CognixFlow AI</h1>
+  <div class="sub">NexaBank Intelligent Process Automation — Live Metrics, Approvals &amp; Policy RAG</div>
+  <div class="row">
+    <input id="token" type="password" placeholder="Bearer token" style="min-width:260px;" />
+    <button id="loadBtn" type="button">Refresh Summary</button>
+  </div>
+  <div class="grid" id="metrics"></div>
+  <pre id="output">Enter your API_BEARER_TOKEN and click Refresh Summary.</pre>
+  <script>
+    const base = window.location.origin;
+    document.getElementById("loadBtn").addEventListener("click", async () => {
+      const token = document.getElementById("token").value.trim();
+      const headers = { Authorization: "Bearer " + token };
+      const [summaryRes, logsRes] = await Promise.all([
+        fetch(base + "/api/v1/analytics/summary", { headers }),
+        fetch(base + "/api/v1/audit-logs?limit=10", { headers })
+      ]);
+      const summary = await summaryRes.json();
+      const logs = await logsRes.json();
+      document.getElementById("metrics").innerHTML = Object.entries(summary || {}).map(
+        ([k, v]) => `<div class="card"><div class="label">${k}</div><div class="val">${v}</div></div>`
+      ).join("");
+      document.getElementById("output").textContent = JSON.stringify({ summary, recent_audit_logs: logs }, null, 2);
+    });
+  </script>
+</body>
+</html>

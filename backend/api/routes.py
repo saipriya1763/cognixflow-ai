@@ -1,4 +1,5 @@
 ﻿from datetime import datetime, timezone
+from pathlib import Path
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -159,6 +160,17 @@ def decide_approval(approval_id: str, payload: ApprovalDecision, db: Session = D
 @router.get('/audit-logs')
 def list_audit_logs(limit: int = 50, db: Session = Depends(get_db)):
     return db.query(AuditLog).order_by(AuditLog.id.desc()).limit(limit).all()
+
+@router.get('/knowledge/search')
+def search_knowledge(q: str = '', db: Session = Depends(get_db)):
+    policy_path = Path(__file__).resolve().parents[2] / 'knowledge-base' / 'nexabank-policies.md'
+    text = policy_path.read_text(encoding='utf-8') if policy_path.exists() else ''
+    terms = [t.lower() for t in q.split() if t.strip()]
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.startswith('#')]
+    matches = [ln for ln in lines if not terms or any(t in ln.lower() for t in terms)]
+    _audit(db, 'knowledge-agent', 'KNOWLEDGE_SEARCH', 'policy', 'nexabank-policies.md', f'q={q}')
+    db.commit()
+    return {'source': 'knowledge-base/nexabank-policies.md', 'query': q, 'matches': matches[:10]}
 
 @router.get('/analytics/summary')
 def analytics_summary(db: Session = Depends(get_db)):

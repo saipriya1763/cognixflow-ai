@@ -42,3 +42,9 @@ def test_transaction_chat_idempotent_dispute_and_approval():
     decision = client.post(f'/api/v1/approvals/{approval_id}/decision', headers=headers, json={'decision': 'APPROVED', 'decided_by': 'ops-lead'})
     assert decision.status_code == 200
     assert decision.json()['status'] == 'APPROVED'
+
+def test_knowledge_search():
+    headers = {'Authorization': f'Bearer {API_BEARER_TOKEN}'}
+    res = client.get('/api/v1/knowledge/search?q=dispute', headers=headers)
+    assert res.status_code == 200
+    assert len(res.json()['matches']) >= 1
