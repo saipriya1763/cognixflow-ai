@@ -1,0 +1,29 @@
+﻿{
+  "name": "CognixFlow AI Banking Operations",
+  "description": "Sample watsonx Assistant actions wired to the live CognixFlow AI FastAPI backend.",
+  "api_base_url": "https://cognixflow-ai.onrender.com",
+  "actions": [
+    {
+      "action_id": "create_dispute",
+      "user_examples": [
+        "I want to dispute a transaction",
+        "Report an unauthorized charge",
+        "Open a dispute for txn 1042"
+      ],
+      "endpoint": "POST /api/v1/disputes",
+      "required_slots": ["transaction_id", "reason"],
+      "notes": "Uses idempotency handling to prevent duplicate dispute tickets on retries."
+    },
+    {
+      "action_id": "block_card",
+      "user_examples": [
+        "Block my card",
+        "My card was lost",
+        "Freeze my debit card"
+      ],
+      "endpoint": "POST /api/v1/cards/block-request",
+      "required_slots": ["customer_id", "card_last4"],
+      "notes": "Triggers a HITL approval workflow with 409 Conflict locking on duplicate reviews."
+    }
+  ]
+}
