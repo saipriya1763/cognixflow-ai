@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from backend.models.database import get_db
-from backend.models.entities import Customer, Transaction, Dispute, Ticket, Approval, AuditLog
+from backend.models.entities import Customer, Transaction, Dispute, Ticket, Approval, AuditLog, DisputeIdempotency
 from backend.security.auth import require_bearer_token
 
 router = APIRouter(prefix='/api/v1', dependencies=[Depends(require_bearer_token)])
@@ -87,10 +87,16 @@ def create_dispute(
     idempotency_key: str | None = Header(default=None, alias='Idempotency-Key'),
     db: Session = Depends(get_db),
 ):
-    if idempotency_key and idempotency_key in _IDEMPOTENCY_DISPUTES:
-        existing = db.query(Dispute).filter_by(id=_IDEMPOTENCY_DISPUTES[idempotency_key]).first()
-        if existing:
-            return existing
+    if idempotency_key:
+        rec = db.query(DisputeIdempotency).filter_by(idempotency_key=idempotency_key).first()
+        if rec:
+            existing = db.query(Dispute).filter_by(id=rec.dispute_id).first()
+            if existing:
+                return existing
+        if idempotency_key in _IDEMPOTENCY_DISPUTES:
+            existing = db.query(Dispute).filter_by(id=_IDEMPOTENCY_DISPUTES[idempotency_key]).first()
+            if existing:
+                return existing
     txn = db.query(Transaction).filter_by(id=payload.transaction_id).first()
     if not txn:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Transaction not found')
@@ -101,6 +107,8 @@ def create_dispute(
     db.commit()
     db.refresh(dispute)
     if idempotency_key:
+        db.add(DisputeIdempotency(idempotency_key=idempotency_key, dispute_id=dispute.id))
+        db.commit()
         _IDEMPOTENCY_DISPUTES[idempotency_key] = dispute.id
     return dispute
 
@@ -151,6 +159,11 @@ def decide_approval(approval_id: str, payload: ApprovalDecision, db: Session = D
     approval = db.query(Approval).filter_by(id=approval_id).first()
     if not approval:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Approval not found')
+    if approval.status != 'PENDING':
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f'Approval already finalized as {approval.status}',
+        )
     approval.status = payload.decision
     _audit(db, payload.decided_by, f'APPROVAL_{payload.decision}', 'approval', approval_id, f'target={approval.target_id}')
     db.commit()
@@ -171,6 +184,11 @@ def search_knowledge(q: str = '', db: Session = Depends(get_db)):
     _audit(db, 'knowledge-agent', 'KNOWLEDGE_SEARCH', 'policy', 'nexabank-policies.md', f'q={q}')
     db.commit()
     return {'source': 'knowledge-base/nexabank-policies.md', 'query': q, 'matches': matches[:10]}
+
+@router.get('/integrations/watsonx/status')
+def watsonx_status():
+    from backend.integrations.watsonx_adapter import get_watsonx_status
+    return get_watsonx_status()
 
 @router.get('/analytics/summary')
 def analytics_summary(db: Session = Depends(get_db)):

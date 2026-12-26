@@ -53,3 +53,19 @@ def test_console_route():
     res = client.get("/console")
     assert res.status_code == 200
     assert "CognixFlow AI" in res.text
+
+def test_approval_conflict_and_watsonx_status():
+    headers = {'Authorization': f'Bearer {API_BEARER_TOKEN}'}
+    block = client.post('/api/v1/cards/block-request', headers=headers, json={'customer_id': 'CUST101', 'reason': 'Conflict check'})
+    assert block.status_code == 202
+    approval_id = block.json()['approval_id']
+
+    first = client.post(f'/api/v1/approvals/{approval_id}/decision', headers=headers, json={'decision': 'APPROVED', 'decided_by': 'ops-lead'})
+    assert first.status_code == 200
+
+    second = client.post(f'/api/v1/approvals/{approval_id}/decision', headers=headers, json={'decision': 'REJECTED', 'decided_by': 'ops-lead'})
+    assert second.status_code == 409
+
+    wx = client.get('/api/v1/integrations/watsonx/status', headers=headers)
+    assert wx.status_code == 200
+    assert 'mode' in wx.json()

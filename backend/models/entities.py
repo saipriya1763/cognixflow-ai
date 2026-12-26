@@ -57,3 +57,11 @@ class AuditLog(Base):
     resource_id = Column(String, nullable=False)
     details = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class DisputeIdempotency(Base):
+    __tablename__ = "dispute_idempotency"
+
+    idempotency_key = Column(String, primary_key=True, index=True)
+    dispute_id = Column(String, nullable=False, index=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
