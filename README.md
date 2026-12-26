@@ -34,3 +34,8 @@ Copy-Item .env.example .env  # or ensure API_BEARER_TOKEN is set locally
 
 # 3. Start local server
 .\.venv\Scripts\python.exe -m uvicorn backend.api.main:app --reload --host 127.0.0.1 --port 8000
+## Live Demo & Free-Tier LLM Adapter
+
+- **Live API Docs (Swagger UI):** https://<YOUR_RENDER_URL>/docs
+- **Architecture:** Isolates external AI vendor integration behind a pluggable adapter interface. `backend/integrations/watsonx_adapter.py` defines the enterprise contract (defaulting to `local_fallback` when paid credentials are unset), while `backend/integrations/free_llm_adapter.py` connects to a free-tier LLM provider (Groq / Google AI Studio) via environment variables for live inference.
+- **Note:** Hosted on Render's free tier; the first request after inactivity may take ~50 seconds to wake up.
